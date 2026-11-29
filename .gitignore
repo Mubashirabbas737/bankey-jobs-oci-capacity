@@ -1,0 +1,12 @@
+*.pem
+*.key
+*.pub
+.oci/
+.env
+.env.*
+__pycache__/
+.venv/
+venv/
+*.tfstate
+*.tfstate.*
+.terraform/
