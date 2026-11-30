@@ -209,6 +209,39 @@ def verify_boot_volume(block_storage: oci.core.BlockstorageClient) -> None:
         )
 
 
+def verify_subnet(network: oci.core.VirtualNetworkClient) -> None:
+    # Preflight the exact subnet using the same dedicated OCI identity that
+    # will call LaunchInstance. This separates subnet OCID/access problems
+    # from failures that occur inside LaunchInstance.
+    subnet = network.get_subnet(SUBNET_OCID).data
+    mask(subnet.id)
+    mask(subnet.vcn_id)
+    log(
+        f"Subnet preflight: name={subnet.display_name}; "
+        f"state={subnet.lifecycle_state}; CIDR={subnet.cidr_block}; "
+        f"prohibit_public_ip_on_vnic={subnet.prohibit_public_ip_on_vnic}"
+    )
+    if subnet.lifecycle_state != "AVAILABLE":
+        raise RuntimeError(
+            f"Selected subnet is {subnet.lifecycle_state}, not AVAILABLE; no launch attempted."
+        )
+    if subnet.prohibit_public_ip_on_vnic:
+        raise RuntimeError(
+            "Selected subnet prohibits public IP assignment, but the launcher requests a public IP; no launch attempted."
+        )
+
+
+def request_id_from_error(error: oci.exceptions.ServiceError) -> str | None:
+    request_id = getattr(error, "request_id", None)
+    if request_id:
+        return str(request_id)
+    headers = getattr(error, "headers", None) or {}
+    for key, value in headers.items():
+        if str(key).lower() == "opc-request-id":
+            return str(value)
+    return None
+
+
 def existing_instance_action(
     compute: oci.core.ComputeClient,
     network: oci.core.VirtualNetworkClient,
@@ -284,6 +317,7 @@ def main() -> int:
             return 0
 
     verify_boot_volume(block_storage)
+    verify_subnet(network)
     deadline = time.monotonic() + RUN_MINUTES * 60
     attempt = 0
     rate_limit_wait = RETRY_SECONDS
@@ -364,7 +398,11 @@ def main() -> int:
                     break
                 # Do not retry authentication, policy, invalid parameter,
                 # quota, or other errors indefinitely.
-                raise RuntimeError(f"OCI request failed: HTTP {error.status} {error.code}: {error.message}") from None
+                request_id = request_id_from_error(error)
+                suffix = f"; opc-request-id={request_id}" if request_id else ""
+                raise RuntimeError(
+                    f"OCI request failed: HTTP {error.status} {error.code}: {error.message}{suffix}"
+                ) from None
         remaining = deadline - time.monotonic()
         if remaining > 0:
             time.sleep(min(RETRY_SECONDS, remaining))
