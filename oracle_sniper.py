@@ -60,7 +60,11 @@ def required(name: str) -> str:
 
 
 def optional(name: str, default: str = "") -> str:
-    return os.getenv(name, default).strip()
+    # GitHub Actions may define an environment variable as an empty string
+    # when an optional repository variable/secret is not configured. Treat
+    # empty values as missing so documented defaults (for example SMTP_PORT)
+    # continue to work when email notifications are skipped.
+    return (os.getenv(name) or default).strip()
 
 
 # ------------------------------ configuration ------------------------------
