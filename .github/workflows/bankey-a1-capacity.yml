@@ -1,0 +1,73 @@
+name: Bankey Jobs OCI A1 Capacity Retry
+
+on:
+  schedule:
+    # 15-minute cadence, offset from the top of the hour (GitHub advises this
+    # because scheduled events can be delayed during peak load).
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: bankey-oci-a1-capacity
+  cancel-in-progress: false
+
+jobs:
+  launch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install pinned OCI SDK
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+
+      - name: Retry Bankey Jobs A1 launch
+        id: launcher
+        env:
+          # Required secrets: API credentials for a dedicated OCI automation user.
+          OCI_USER_OCID: ${{ secrets.OCI_USER_OCID }}
+          OCI_TENANCY_OCID: ${{ secrets.OCI_TENANCY_OCID }}
+          OCI_FINGERPRINT: ${{ secrets.OCI_FINGERPRINT }}
+          OCI_PRIVATE_KEY: ${{ secrets.OCI_PRIVATE_KEY }}
+          OCI_KEY_PASSPHRASE: ${{ secrets.OCI_KEY_PASSPHRASE }}
+          OCI_COMPARTMENT_OCID: ${{ secrets.OCI_COMPARTMENT_OCID }}
+          OCI_SUBNET_OCID: ${{ secrets.OCI_SUBNET_OCID }}
+          OCI_BOOT_VOLUME_OCID: ${{ secrets.OCI_BOOT_VOLUME_OCID }}
+          OCI_AVAILABILITY_DOMAIN: ${{ secrets.OCI_AVAILABILITY_DOMAIN }}
+          # Optional email notification. SMTP_PASS is a Gmail App Password,
+          # not the normal Gmail account password.
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          SMTP_HOST: ${{ vars.SMTP_HOST }}
+          SMTP_PORT: ${{ vars.SMTP_PORT }}
+          # Non-secret settings. These values are visible in repo settings.
+          OCI_REGION: ${{ vars.OCI_REGION }}
+          SHAPE: ${{ vars.SHAPE }}
+          SHAPE_CONFIGS: ${{ vars.SHAPE_CONFIGS }}
+          DISPLAY_NAME: ${{ vars.DISPLAY_NAME }}
+          VNIC_DISPLAY_NAME: ${{ vars.VNIC_DISPLAY_NAME }}
+          HOSTNAME_LABEL: ${{ vars.HOSTNAME_LABEL }}
+          RETRY_INTERVAL_SECONDS: ${{ vars.RETRY_INTERVAL_SECONDS }}
+          RUN_MINUTES: ${{ vars.RUN_MINUTES }}
+          WAIT_RUNNING_SECONDS: ${{ vars.WAIT_RUNNING_SECONDS }}
+        run: python oracle_sniper.py
+
+      - name: Disable workflow after confirmed RUNNING instance
+        if: steps.launcher.outputs.done == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow disable bankey-a1-capacity.yml --repo "${{ github.repository }}"
