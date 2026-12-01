@@ -342,13 +342,9 @@ def main() -> int:
                 source_details=oci.core.models.InstanceSourceViaBootVolumeDetails(
                     boot_volume_id=BOOT_VOLUME_OCID,
                 ),
-                create_vnic_details=oci.core.models.CreateVnicDetails(
-                    subnet_id=SUBNET_OCID,
-                    assign_public_ip=True,
-                    display_name=VNIC_DISPLAY_NAME,
-                    hostname_label=HOSTNAME_LABEL,
-                    assign_private_dns_record=True,
-                ),
+               create_vnic_details=oci.core.models.CreateVnicDetails(
+    subnet_id=SUBNET_OCID,
+),
                 is_pv_encryption_in_transit_enabled=True,
             )
             try:
