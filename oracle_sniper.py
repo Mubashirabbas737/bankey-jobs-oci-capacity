@@ -342,7 +342,7 @@ def main() -> int:
                 source_details=oci.core.models.InstanceSourceViaBootVolumeDetails(
                     boot_volume_id=BOOT_VOLUME_OCID,
                 ),
-               create_vnic_details=oci.core.models.CreateVnicDetails(
+create_vnic_details=oci.core.models.CreateVnicDetails(
     subnet_id=SUBNET_OCID,
 ),
                 is_pv_encryption_in_transit_enabled=True,
