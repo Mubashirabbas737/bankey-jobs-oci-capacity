@@ -347,6 +347,12 @@ create_vnic_details=oci.core.models.CreateVnicDetails(
 ),
                 is_pv_encryption_in_transit_enabled=True,
             )
+            payload = oci.util.to_dict(launch_details)
+
+            log(
+                "LaunchInstance payload (OCIDs redacted): "
+                + json.dumps(payload, sort_keys=True, default=str)
+            )
             try:
                 instance = compute.launch_instance(
                     launch_details,
