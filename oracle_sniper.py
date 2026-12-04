@@ -337,14 +337,15 @@ def main() -> int:
             return 0
 
     
-verify_boot_volume(block_storage)
-verify_subnet(network)
-verify_source_image(compute, block_storage)
+    verify_boot_volume(block_storage)
+    verify_subnet(network)
+    verify_source_image(compute, block_storage)
 
-deadline = time.monotonic() + RUN_MINUTES * 60
+    deadline = time.monotonic() + RUN_MINUTES * 60
 
     attempt = 0
     rate_limit_wait = RETRY_SECONDS
+
 
     while time.monotonic() < deadline:
         attempt += 1
@@ -366,9 +367,9 @@ deadline = time.monotonic() + RUN_MINUTES * 60
                 source_details=oci.core.models.InstanceSourceViaBootVolumeDetails(
                     boot_volume_id=BOOT_VOLUME_OCID,
                 ),
-create_vnic_details=oci.core.models.CreateVnicDetails(
-    subnet_id=SUBNET_OCID,
-),
+                create_vnic_details=oci.core.models.CreateVnicDetails(
+                    subnet_id=SUBNET_OCID,
+                ),
                 is_pv_encryption_in_transit_enabled=True,
             )
             payload = oci.util.to_dict(launch_details)
