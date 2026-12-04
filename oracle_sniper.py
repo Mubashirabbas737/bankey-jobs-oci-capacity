@@ -229,7 +229,27 @@ def verify_subnet(network: oci.core.VirtualNetworkClient) -> None:
         raise RuntimeError(
             "Selected subnet prohibits public IP assignment, but the launcher requests a public IP; no launch attempted."
         )
+        
+def verify_source_image(
+    compute: oci.core.ComputeClient,
+    block_storage: oci.core.BlockstorageClient,
+) -> None:
+    volume = block_storage.get_boot_volume(BOOT_VOLUME_OCID).data
 
+    if not volume.image_id:
+        log("Source image: no image_id recorded")
+        return
+
+    mask(volume.image_id)
+
+    image = compute.get_image(volume.image_id).data
+
+    log(
+        "Automation identity GetImage PASS: "
+        f"name={image.display_name}; "
+        f"state={image.lifecycle_state}; "
+        f"platform_image={image.compartment_id is None}"
+    )
 
 def request_id_from_error(error: oci.exceptions.ServiceError) -> str | None:
     request_id = getattr(error, "request_id", None)
