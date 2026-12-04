@@ -336,9 +336,13 @@ def main() -> int:
         if running_or_pending:
             return 0
 
-    verify_boot_volume(block_storage)
-    verify_subnet(network)
-    deadline = time.monotonic() + RUN_MINUTES * 60
+    
+verify_boot_volume(block_storage)
+verify_subnet(network)
+verify_source_image(compute, block_storage)
+
+deadline = time.monotonic() + RUN_MINUTES * 60
+
     attempt = 0
     rate_limit_wait = RETRY_SECONDS
 
